@@ -45,7 +45,10 @@ export function CollectionManageActions({
   const [pending, setPending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
-  const [includePhone, setIncludePhone] = useState(!hasPhoneField);
+  const [includePhoneOverride, setIncludePhoneOverride] = useState<boolean | null>(
+    null,
+  );
+  const includePhone = includePhoneOverride ?? !hasPhoneField;
   const [shareUrl, setShareUrl] = useState(`/collect/${shareToken}`);
   const isOpen = status === "open";
   /* 截止时间已过时「恢复收集」是空操作：status 仍是 open，但 phase 仍为 closed。
@@ -178,7 +181,7 @@ export function CollectionManageActions({
         <Checkbox
           id="collection-export-include-phone"
           checked={includePhone}
-          onCheckedChange={(checked) => setIncludePhone(checked === true)}
+          onCheckedChange={(checked) => setIncludePhoneOverride(checked === true)}
         />
         导出时附带 SAST Link 手机号
       </Label>

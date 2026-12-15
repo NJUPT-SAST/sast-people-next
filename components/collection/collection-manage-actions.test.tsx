@@ -91,4 +91,63 @@ describe("CollectionManageActions", () => {
       "/api/collection/export?formId=1&includePhone=1",
     );
   });
+
+  it("follows hasPhoneField updates until the user overrides the export phone option", () => {
+    const { rerender } = render(
+      <CollectionManageActions
+        formId={1}
+        status="open"
+        phase="open"
+        deadlinePassed={false}
+        exportHref="/api/collection/export?formId=1"
+        shareToken="token"
+        hasPhoneField={true}
+      />,
+    );
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: "导出时附带 SAST Link 手机号",
+    });
+    expect(checkbox).not.toBeChecked();
+
+    rerender(
+      <CollectionManageActions
+        formId={1}
+        status="open"
+        phase="open"
+        deadlinePassed={false}
+        exportHref="/api/collection/export?formId=1"
+        shareToken="token"
+        hasPhoneField={false}
+      />,
+    );
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+
+    rerender(
+      <CollectionManageActions
+        formId={1}
+        status="open"
+        phase="open"
+        deadlinePassed={false}
+        exportHref="/api/collection/export?formId=1"
+        shareToken="token"
+        hasPhoneField={true}
+      />,
+    );
+    rerender(
+      <CollectionManageActions
+        formId={1}
+        status="open"
+        phase="open"
+        deadlinePassed={false}
+        exportHref="/api/collection/export?formId=1"
+        shareToken="token"
+        hasPhoneField={false}
+      />,
+    );
+    expect(checkbox).not.toBeChecked();
+  });
 });
