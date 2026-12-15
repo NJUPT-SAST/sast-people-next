@@ -28,23 +28,28 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ message: "无权导出该收集表" }, { status: 403 });
     }
 
+    const includePhone = request.nextUrl.searchParams.get("includePhone") === "1";
     const rows = await listCollectionSubmissions(formId);
     const nameField = form.extraFields.find((field) => field.id === "name");
-    const submitterNames =
-      rows.length > 0 && !nameField
-        ? await listPeopleUsersByLinkIds(rows.map((row) => row.fkUserId))
-            .then(
-              (users) =>
-                new Map(
-                  Array.from(users, ([id, user]) => [id, user.name] as const),
-                ),
-            )
-            .catch(() => new Map<number, string>())
-        : new Map<number, string>();
+    const loadSubmitterUsers = async () => {
+      if (rows.length === 0 || (nameField && !includePhone)) {
+        return new Map<number, { name: string; phone: string | null }>();
+      }
+      try {
+        return await listPeopleUsersByLinkIds(
+          rows.map((row) => row.fkUserId),
+          { canViewSensitiveInfo: includePhone },
+        );
+      } catch (error) {
+        if (includePhone) throw error;
+        return new Map<number, { name: string; phone: string | null }>();
+      }
+    };
+    const submitterUsers = await loadSubmitterUsers();
     const cellValue = (
- row: (typeof rows)[number],
- field: (typeof form.extraFields)[number],
-) =>
+      row: (typeof rows)[number],
+      field: (typeof form.extraFields)[number],
+    ) =>
       field.fixedValue ?? formatCollectionAnswer(row.extraAnswers[field.id]);
     const displayName = (row: (typeof rows)[number]) => {
       const name = nameField
@@ -52,7 +57,7 @@ export async function GET(request: NextRequest) {
         : "";
       return (
         name ||
-        submitterNames.get(row.fkUserId) ||
+        submitterUsers.get(row.fkUserId)?.name ||
         `用户 #${row.fkUserId}`
       );
     };
@@ -60,6 +65,7 @@ export async function GET(request: NextRequest) {
       [
         ...(nameField ? [] : ["填写人"]),
         ...form.extraFields.map((field) => field.label),
+        ...(includePhone ? ["Link 手机号"] : []),
         "填写人部门",
         "退回说明",
         "提交时间",
@@ -74,6 +80,9 @@ export async function GET(request: NextRequest) {
             ? escapeCsvMonth(value)
             : escapeCsv(value);
         }),
+        ...(includePhone
+          ? [escapeCsv(submitterUsers.get(row.fkUserId)?.phone ?? "")]
+          : []),
         escapeCsv(departmentLabel(row.department, "")),
         escapeCsv(row.returnNote ?? ""),
         escapeCsv(formatBeijingDateTime(row.createdAt)),
@@ -90,7 +99,7 @@ export async function GET(request: NextRequest) {
       action: "collection.submissions.export",
       resourceType: "collection_form",
       resourceId: form.id,
-      metadata: { count: rows.length },
+      metadata: { count: rows.length, includePhone },
     });
 
     return new NextResponse(body, {

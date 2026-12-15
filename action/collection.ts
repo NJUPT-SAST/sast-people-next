@@ -18,7 +18,10 @@ import {
   canFillCollectionForm,
   canManageCollectionForm,
 } from "@/lib/collection-access";
-import { isCollectionFormOpen } from "@/lib/collection-status";
+import {
+  isCollectionDeadlinePassed,
+  isCollectionFormOpen,
+} from "@/lib/collection-status";
 import { verifySession } from "@/lib/dal";
 import { writeOperationAudit } from "@/lib/operation-audit";
 import {
@@ -298,6 +301,8 @@ export async function duplicateCollectionForm(
   const form = await getCollectionFormById(parsedFormId.data);
   if (!form) return failure("收集表不存在");
 
+  const deadlinePassed = isCollectionDeadlinePassed(form.deadline);
+
   const [created] = await db
     .insert(collectionForm)
     .values({
@@ -309,8 +314,8 @@ export async function duplicateCollectionForm(
       shareToken: crypto.randomBytes(18).toString("base64url"),
       allowedRoles: form.allowedRoles,
       allowedFlowIds: form.allowedFlowIds,
-      startsAt: form.startsAt,
-      deadline: form.deadline,
+      startsAt: deadlinePassed ? null : form.startsAt,
+      deadline: deadlinePassed ? null : form.deadline,
       status: "open",
       createdBy: session.uid,
     })

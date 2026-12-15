@@ -16,7 +16,9 @@ import {
   collectionFillRoleLabel,
   collectionFlowScopeLabel,
   COLLECTION_CUSTOM_DEFAULT_TITLE,
+  type CollectionLinkProfile,
 } from "@/const/collection";
+import { departmentLabel } from "@/const/department";
 import {
   getCollectionFormById,
   getCollectionInvitationStats,
@@ -104,13 +106,33 @@ export default async function CollectionDetailPage({
           .catch(() => new Map<number, string>())
       : new Map<number, string>();
 
-  const linkProfile = {
+  const linkProfile: CollectionLinkProfile = {
     name: userInfo?.name ?? "",
     studentId: userInfo?.studentId ?? "",
     college: userInfo?.college ?? "",
     major: userInfo?.major ?? "",
+    department: departmentLabel(userInfo?.departments[0], ""),
     email: userInfo?.email ?? "",
     qq: userInfo?.qq ?? "",
+    phone: userInfo?.phone ?? "",
+    nickname: userInfo?.nickname ?? "",
+    github: userInfo?.github ?? "",
+    blog: userInfo?.blog ?? "",
+    personalStatement: userInfo?.personalStatement ?? "",
+  };
+  const hasPhoneField = form.extraFields.some(
+    (field) => field.type === "phone" || field.prefillFrom === "phone",
+  );
+  const dialogFormData = {
+    id: form.id,
+    title: form.title,
+    templateName: form.templateName ?? COLLECTION_CUSTOM_DEFAULT_TITLE,
+    instructions: form.instructions,
+    extraFields: form.extraFields,
+    allowedRoles: form.allowedRoles,
+    allowedFlowIds: form.allowedFlowIds,
+    startsAt: form.startsAt,
+    deadline: form.deadline,
   };
 
   return (
@@ -128,22 +150,20 @@ export default async function CollectionDetailPage({
           </Badge>
         </div>
         {canManage && (
-          <CollectionFormDialog
-            mode="edit"
-            flows={flows}
-            templates={templates}
-            form={{
-              id: form.id,
-              title: form.title,
-              templateName: form.templateName ?? COLLECTION_CUSTOM_DEFAULT_TITLE,
-              instructions: form.instructions,
-              extraFields: form.extraFields,
-              allowedRoles: form.allowedRoles,
-              allowedFlowIds: form.allowedFlowIds,
-              startsAt: form.startsAt,
-              deadline: form.deadline,
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <CollectionFormDialog
+              mode="duplicate"
+              flows={flows}
+              templates={templates}
+              form={dialogFormData}
+            />
+            <CollectionFormDialog
+              mode="edit"
+              flows={flows}
+              templates={templates}
+              form={dialogFormData}
+            />
+          </div>
         )}
       </PageHeader>
 
@@ -283,6 +303,7 @@ export default async function CollectionDetailPage({
                   deadlinePassed={isCollectionDeadlinePassed(form.deadline)}
                   exportHref={`/api/collection/export?formId=${form.id}`}
                   shareToken={form.shareToken}
+                  hasPhoneField={hasPhoneField}
                 />
               </CardContent>
             </Card>
