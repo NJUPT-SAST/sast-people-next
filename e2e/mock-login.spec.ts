@@ -17,10 +17,12 @@ test.describe("mock login", () => {
     await page.getByRole("option", { name: "办公室", exact: true }).click();
     await expect(page.getByText(/将使用 B44444444 · 邵晨/)).toBeVisible();
 
-    /* 切换身份 → 部门/账号选项重算 */
+    /* 切换身份 → 部门/账号选项重算（不绑定具体首个新同学，避免其他 E2E 晋升 B00040004 后受并发顺序影响） */
     await page.locator("#mock-login-role").click();
     await page.getByRole("option", { name: "新同学", exact: true }).click();
-    await expect(page.getByText(/将使用 B00040004 · 王思远/)).toBeVisible();
+    await expect(
+      page.getByText(/将使用 B\d+ · .+（新同学）登录/),
+    ).toBeVisible();
 
     /* 回到部长 + 办公室并登录 */
     await page.locator("#mock-login-role").click();

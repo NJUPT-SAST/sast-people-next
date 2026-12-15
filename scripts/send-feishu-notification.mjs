@@ -38,7 +38,7 @@ function line(label, value) {
 function workflowNotification() {
   const run = event.workflow_run;
 
-  if (run.name === "CI/CD Pipeline") {
+  if (run.name === "CI") {
     if (run.conclusion !== "failure") {
       return null;
     }
