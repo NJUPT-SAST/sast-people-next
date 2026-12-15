@@ -3,7 +3,7 @@
 import { FormEvent, type ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowDown, ArrowUp, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, CopyPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createCollectionForm,
@@ -53,6 +53,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { isCollectionDeadlinePassed } from "@/lib/collection-status";
 import { parseBeijingDateTime, toBeijingWallClockDate } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 
@@ -61,8 +62,14 @@ const PREFILL_LABELS: Record<CollectionLinkPrefillSource, string> = {
   studentId: "学号",
   college: "学院",
   major: "专业",
+  department: "所属部门",
   email: "邮箱",
   qq: "QQ",
+  phone: "手机号",
+  nickname: "昵称",
+  github: "GitHub 主页",
+  blog: "博客地址",
+  personalStatement: "自我介绍",
 };
 
 function TabPanel({
@@ -129,7 +136,7 @@ export function CollectionFormDialog({
   flows = [],
   templates = [],
 }: {
-  mode?: "create" | "edit";
+  mode?: "create" | "edit" | "duplicate";
   form?: CollectionFormDialogData;
   flows?: CollectionFlowOption[];
   templates?: CollectionTemplateOption[];
@@ -252,6 +259,9 @@ export function CollectionFormDialog({
   };
 
   const resetFromForm = () => {
+    const isDuplicate = mode === "duplicate";
+    const clearExpiredTiming =
+      isDuplicate && isCollectionDeadlinePassed(form?.deadline ?? null);
     const matched = form
       ? templateOptions.find((template) => template.name === form.templateName)
       : undefined;
@@ -260,10 +270,13 @@ export function CollectionFormDialog({
       templateOptions[0];
     setTemplateKey(form ? (matched?.key ?? "__current__") : (defaultTemplate?.key ?? "member"));
     setTitle(
-      form?.title ??
-        (defaultTemplate?.key === "member"
-          ? COLLECTION_DEFAULT_TITLE
-          : COLLECTION_CUSTOM_DEFAULT_TITLE),
+      form
+        ? isDuplicate
+          ? `${form.title}（副本）`.slice(0, 120)
+          : form.title
+        : (defaultTemplate?.key === "member"
+            ? COLLECTION_DEFAULT_TITLE
+            : COLLECTION_CUSTOM_DEFAULT_TITLE),
     );
     setInstructions(
       form?.instructions ??
@@ -283,12 +296,12 @@ export function CollectionFormDialog({
     setDeadlineInvalid(false);
     setNewTemplateName("");
     setStartsAtValue(
-      form?.startsAt
+      !clearExpiredTiming && form?.startsAt
         ? format(toBeijingWallClockDate(form.startsAt), "yyyy-MM-dd'T'HH:mm")
         : "",
     );
     setDeadlineValue(
-      form?.deadline
+      !clearExpiredTiming && form?.deadline
         ? format(toBeijingWallClockDate(form.deadline), "yyyy-MM-dd'T'HH:mm")
         : "",
     );
@@ -473,17 +486,29 @@ export function CollectionFormDialog({
           <Button variant="outline">
             <Pencil /> 编辑收集表
           </Button>
+        ) : mode === "duplicate" ? (
+          <Button variant="outline">
+            <CopyPlus /> 复用为新表
+          </Button>
         ) : (
           <Button>新建收集表</Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{mode === "edit" ? "编辑收集表" : "新建收集表"}</DialogTitle>
+          <DialogTitle>
+            {mode === "edit"
+              ? "编辑收集表"
+              : mode === "duplicate"
+                ? "复用为新收集表"
+                : "新建收集表"}
+          </DialogTitle>
           <DialogDescription>
             {mode === "edit"
               ? "可修改标题、说明、模板与全部收集项；已提交的答案按字段保留。"
-              : "选择模板后可以继续修改字段，也可以把当前字段另存为新模板。"}
+              : mode === "duplicate"
+                ? "沿用原表的说明、身份范围与收集项；可先修改标题、补充手机号等收集项与起止时间再创建。"
+                : "选择模板后可以继续修改字段，也可以把当前字段另存为新模板。"}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>

@@ -10,6 +10,7 @@ import {
   setCollectionFormStatus,
 } from "@/action/collection";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,7 @@ export function CollectionManageActions({
   deadlinePassed,
   exportHref,
   shareToken,
+  hasPhoneField = false,
 }: {
   formId: number;
   status: string;
@@ -36,16 +38,25 @@ export function CollectionManageActions({
   deadlinePassed: boolean;
   exportHref: string;
   shareToken: string;
+  /** 表单已包含手机号字段时默认不再额外勾 Link 手机号 */
+  hasPhoneField?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [includePhoneOverride, setIncludePhoneOverride] = useState<boolean | null>(
+    null,
+  );
+  const includePhone = includePhoneOverride ?? !hasPhoneField;
   const [shareUrl, setShareUrl] = useState(`/collect/${shareToken}`);
   const isOpen = status === "open";
   /* 截止时间已过时「恢复收集」是空操作：status 仍是 open，但 phase 仍为 closed。
      按钮直接禁用并说明必须先延长截止时间，避免 toast 成功但表单依旧不可填。 */
   const deadlineEnded = phase !== "open" && deadlinePassed;
+  const resolvedExportHref = includePhone
+    ? `${exportHref}${exportHref.includes("?") ? "&" : "?"}includePhone=1`
+    : exportHref;
 
   useEffect(() => {
     setShareUrl(`${window.location.origin}/collect/${shareToken}`);
@@ -152,7 +163,7 @@ export function CollectionManageActions({
           {isOpen ? "结束收集" : deadlineEnded ? "已截止" : "恢复收集"}
         </Button>
         <Button variant="outline" className="w-full" asChild>
-          <a href={exportHref}>导出数据</a>
+          <a href={resolvedExportHref}>导出数据</a>
         </Button>
         <Button
           variant="ghost"
@@ -162,6 +173,18 @@ export function CollectionManageActions({
           <Trash2 /> 删除
         </Button>
       </div>
+
+      <Label
+        htmlFor="collection-export-include-phone"
+        className="flex w-fit cursor-pointer items-center gap-2 text-xs font-normal text-muted-foreground"
+      >
+        <Checkbox
+          id="collection-export-include-phone"
+          checked={includePhone}
+          onCheckedChange={(checked) => setIncludePhoneOverride(checked === true)}
+        />
+        导出时附带 SAST Link 手机号
+      </Label>
 
       {deadlineEnded && (
         <p className="text-xs leading-5 text-warning-foreground">
@@ -177,7 +200,7 @@ export function CollectionManageActions({
           <DialogHeader>
             <DialogTitle>复制这张收集表？</DialogTitle>
             <DialogDescription>
-              副本会沿用原表的填写身份、收集项与开始/截止时间；如果原表正在收集，副本也会立即出现在成员的列表里。
+              副本会沿用原表的填写身份与收集项；若原表未截止则保留起止时间，已截止的表会清空时间以便重新安排。如果副本处于可填写状态，会立即出现在成员的列表里。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

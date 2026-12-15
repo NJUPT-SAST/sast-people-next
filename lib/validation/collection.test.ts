@@ -218,6 +218,30 @@ describe("collectionExtraFieldSchema", () => {
         options: ["前端", "后端"],
       }).success,
     ).toBe(true);
+    expect(
+      collectionExtraFieldSchema.safeParse({
+        id: "phone",
+        label: "联系方式（手机号）",
+        type: "phone",
+        prefillFrom: "phone",
+      }).success,
+    ).toBe(true);
+    expect(
+      collectionExtraFieldSchema.safeParse({
+        id: "department",
+        label: "所属部门",
+        type: "text",
+        prefillFrom: "department",
+      }).success,
+    ).toBe(true);
+    expect(
+      collectionExtraFieldSchema.safeParse({
+        id: "github",
+        label: "GitHub",
+        type: "url",
+        prefillFrom: "github",
+      }).success,
+    ).toBe(true);
   });
 
   it("requires options for radio and checkbox fields", () => {

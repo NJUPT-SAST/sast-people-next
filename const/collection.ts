@@ -200,8 +200,8 @@ export const COLLECTION_PREFILLABLE_FIELD_TYPES: Record<
   time: false,
   month: false,
   email: true,
-  url: false,
-  phone: false,
+  url: true,
+  phone: true,
   rating: false,
 };
 
@@ -241,8 +241,14 @@ export const COLLECTION_LINK_PREFILL_SOURCES = [
   "studentId",
   "college",
   "major",
+  "department",
   "email",
   "qq",
+  "phone",
+  "nickname",
+  "github",
+  "blog",
+  "personalStatement",
 ] as const;
 
 export type CollectionLinkPrefillSource =
